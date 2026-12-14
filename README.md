@@ -2,58 +2,62 @@
 
 # BlueDuplex
 
-Play your phone on your Windows PC, or listen to your PC on an Android phone over Bluetooth. The Windows tray app and the Android receiver are both included in this repository. Reverse playback uses a paired Bluetooth Classic RFCOMM connection. It works offline and needs no microphone permission, virtual sound card or root access.
+用电脑耳机听手机里的队友语音，或把电脑声音送到安卓手机。两台设备通过蓝牙传输声音，无需连接同一个 Wi-Fi。语音软件本身仍需联网。
 
-[简体中文](README.zh_CN.md) · [Download a release](https://github.com/Ling-flame/BlueDuplex/releases)
+[下载最新版](https://github.com/Ling-flame/BlueDuplex/releases/latest) · [English](README.en.md)
 
-## PC → Android
+## 我该下载哪个文件？
 
-1. Pair the PC and phone in Bluetooth settings. Install **BlueDuplex.apk** on Android 8 or newer and run **BlueDuplex.exe** on Windows 10 version 2004 or newer (x64).
-2. On the phone, open **BlueDuplex**, grant Nearby Devices access if prompted, select the paired computer and tap **Listen**.
-3. Left-click the Windows tray icon, choose **Connect Android**, then **Send** next to your phone. Play audio on the computer. The mobile receiver accepts only the computer you selected.
-4. Use **Stop** in the Connect Android panel or **Stop** on the phone to end playback. If the Bluetooth link drops, leave the phone listening and select **Connect Android → Send** again.
+| 想做什么 | 电脑端 | 手机端 |
+| --- | --- | --- |
+| 在电脑玩游戏，用手机上的 Oopz 等应用语音 | [语音安装版 Voice](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex-Voice-x64.zip) | 只需语音应用 |
+| 用电脑播放手机里的音乐、视频或游戏声音 | [Windows 便携版](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex-Windows-x64.zip) 或语音安装版 | 使用系统蓝牙 |
+| 用手机或手机连接的耳机听电脑声音 | 以上任一版本 | [BlueDuplex.apk](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex.apk) |
 
-Click outside the tray panel to dismiss it while playback continues.
+电脑需要带蓝牙的 Windows 10 2004 或更新版本（x64）。安卓接收端支持 Android 8 及以上。已安装安卓 2.0.0 的用户只需更新电脑端。
 
-The send panel defaults to **Prefer phone only**. On connection, BlueDuplex tries Steam Streaming Speakers, then [VB-CABLE](https://vb-audio.com/Cable/) (CABLE Input). Either virtual playback device can carry Windows media exclusively to the phone. Choose a physical output to listen on the PC or choose the same virtual device to resume on the phone, all within the same Bluetooth session. Stopping or disconnecting restores the previous output if the virtual device is still selected. Apps with their own output overrides must be set to Default to follow the Windows selection.
+## 首次使用
 
-On PCs without a supported virtual output, choose **Install bundled VB-CABLE** before sending. The Windows release embeds the complete vendor package and can launch setup offline. Approve the administrator prompt, finish installation and restart Windows as directed. VB-CABLE by VB-Audio is donationware. Contributions are welcome at the [official site](https://www.vb-cable.com/).
+1. 在 Windows 的 **设置 → 蓝牙和设备 → 添加设备** 中选择手机，在两端确认配对码。
+2. **便携版**解压后运行 `BlueDuplex.exe`。要使用通话功能，请按下方步骤安装 Voice 版。两个版本只需运行一个。
+3. 在任务栏右侧找到 BlueDuplex 图标，图标可能藏在向上的小箭头里。左键打开连接面板，点击面板外即可收起。右键可打开蓝牙设置或退出。
 
-If the virtual device is unavailable, or you choose **Mirror PC** before sending, both devices play the current default output. The stream follows Windows output changes automatically. If you previously used the same phone as a Bluetooth source for the PC, disconnect that playback direction in the tray and select a local media output on the phone before reversing direction.
+### 安装语音版
 
-When Android routes audio to Bluetooth headphones, BlueDuplex uses 48 kHz stereo Opus at 48 kbit/s. Congestion first reduces this to 40 kbit/s and can then trigger mono protection. The receiver displays the active codec and bitrate. Upgrade both ends to enable Opus.
+Windows 需要给应用单独的蓝牙通话权限。语音版包含全部播放功能，首次安装使用项目自签名证书，需要管理员确认。
 
-### Background reception
+1. 退出旧版托盘程序。解压 `BlueDuplex-Voice-x64.zip`，找到 `BlueDuplex.cer` 和 `BlueDuplex.msix`。
+2. 双击 `BlueDuplex.cer`，在「详细信息」中核对指纹与[发布页](https://github.com/Ling-flame/BlueDuplex/releases/latest)一致。确认信任该发布者后，选择 **安装证书 → 本地计算机 → 将所有的证书都放入下列存储 → 浏览 → 受信任人（Trusted People）**，完成导入。
+3. 双击 `BlueDuplex.msix` 并安装，以后从 Windows 开始菜单打开 **BlueDuplex**。左键打开托盘面板，能看到 **语音通话** 和 **媒体播放** 两栏。
 
-The Android receiver shows a one-time task-lock guide when you first start listening. Open Recents, long-press the BlueDuplex card or open its menu, then tap the padlock if available. Tap **Done** to dismiss the guide or **Background settings** to read it again. If screen-off playback frequently disconnects, use **Request exemption** to open the system battery optimization prompt. You can skip it and keep listening. Some phones also offer unrestricted battery use under **App info** and a recent-apps lock to protect against Clear all.
+## 在电脑玩游戏，用手机和队友说话
 
-If Android reclaims the process, the current audio stream closes. When Android restarts the foreground service, the receiver listens for the same PC. Select **Connect Android → Send** again on the PC. After explicitly stopping the receiver or force-stopping the app, tap **Listen** on the phone to start a new session.
+1. 把耳机和麦克风接到电脑，在 Windows 声音设置里确认能听到游戏声音，麦克风测试也有反应。优先使用有线或 USB 耳机，减少一次蓝牙传输和扬声器回声。
+2. 在电脑 **语音通话** 一栏点手机旁的 **连接**。首次使用按系统提示授权。在手机蓝牙设置中打开这台电脑的 **通话** 或 **电话音频** 开关。
+3. 用手机加入 Oopz 或其他语音应用的房间。在通话界面的音频输出菜单中选择 **蓝牙** 或电脑名称。让队友说一句话，再用电脑麦克风回话，确认双方都能听见。
+4. 结束后点 **语音通话 → 断开**。需要继续在电脑听手机音乐时，可在 **媒体播放** 一栏连接。
 
-## Phone → PC
+这个功能使用手机系统的蓝牙通话通路，适用于允许把通话交给蓝牙耳机的应用。面板显示「已启用」表示电脑已向系统注册，实际声音去向由手机决定。某些应用会把语音当作媒体播放，可尝试下一节的方式，这时说话仍使用手机端麦克风。只允许使用听筒或手机扬声器的应用无法强制转接。
 
-Pair the source, left-click the tray icon and select it. This direction uses Windows' native A2DP sink and works without the Android receiver. It includes connection retry and targeted recovery for a silent phone capture session.
+## 用电脑播放手机媒体
 
-## Build
+在 **媒体播放** 一栏点手机旁的 **连接**，再把手机的媒体输出切到电脑。此时手机播放音乐、视频和游戏时，声音会从电脑当前的播放设备传出。通话期间手机可能暂停媒体音频，结束通话后再按播放即可。
 
-* **Windows x64** — Install Visual Studio 2022 or newer with the C++ desktop workload, Windows SDK 10.0.22621 or newer, CMake, Ninja, and Python 3. Use an **x64 Developer PowerShell** and run `.\build-windows.ps1`. The executable is written to `build/BlueDuplex.exe`. The script downloads and verifies pinned WIL headers and libopus 1.6.1 at build time. The encoder is statically linked into the executable.
-* **Android** — Set `JAVA_HOME` to a JDK 17 installation and `ANDROID_HOME` to an Android SDK containing `platforms;android-35` and `build-tools;35.0.0`. Run `python android/build.py`. Sign `android/build/BlueDuplex-unsigned.apk` with Android SDK `apksigner sign --ks YOUR_KEYSTORE --out BlueDuplex.apk android/build/BlueDuplex-unsigned.apk` and check it with `apksigner verify --verbose BlueDuplex.apk`. Subsequent releases of the same Android app must use the same signing identity.
+## 只在安卓手机上听电脑声音
 
-## Audio transport
+1. 在手机打开 BlueDuplex，允许「附近设备」，选择已配对的电脑，点 **开始接收**。
+2. 左键点电脑托盘图标，选择 **连接安卓**。如果出现 **安装内置虚拟声卡**，点击并按安装器提示操作，重启后重试。已有可用的 Steam Streaming Speakers 或 VB-CABLE 时可直接发送。
+3. 点手机旁的 **发送**，在电脑上播放音乐。Windows 会自动选择虚拟扬声器，手机的媒体输出应选择本机扬声器或手机耳机。
+4. 临时想在电脑听，可在 Windows 声音输出列表中选实体耳机。选回 Steam Streaming Speakers 或 CABLE Input 即可继续在手机听。在任一端点 **停止**，如果当前仍选中虚拟扬声器，电脑会恢复之前的输出。
 
-Windows captures the selected render endpoint with event-driven WASAPI loopback. The Android receiver advertises the authenticated RFCOMM service `f02058d3-c548-47d4-8bff-c66935eaa723`. Upgrade both apps to use the live transport. The phone shows the negotiated mode, actual AudioTrack buffer size and playback underruns. The buffer readout is only the Android output buffer, not an end-to-end delay estimate.
+## 常见问题
 
-The Preview 3/4 receiver sends the four ASCII bytes `APC2` on connection. A compatible sender replies `APC2` and sends independently decodable 10 ms blocks of 24 kHz stereo IMA ADPCM. Each 245-byte block starts with a little-endian signed 16-bit sample and an unsigned step index for the left channel, then the same fields for the right channel. The remaining 239 bytes carry left (high nibble) and right (low nibble) samples. Audio payload is 196 kbit/s. After every two blocks accepted by the receiver, the receiver returns one byte with value 2. The sender allows at most ten unacknowledged blocks and queues up to three blocks locally, discarding old unsent blocks when congested. Partial writes retain block alignment. Android receiver 1.2 acknowledges blocks on the Bluetooth reader thread, independently of the output writer. It requests a 30 ms AudioTrack buffer and primes a separate bounded queue with 60 ms of audio. Following underruns the prefill target can grow to 120 ms. The queue holds at most 160 ms and drops its oldest block on overflow. The receiver shows recent underrun increases, received blocks per second (100/s for continuous audio), peak interarrival gap and cumulative queue drops.
+- **游戏里听不到队友，但音乐有声。** 检查手机的「通话」开关和语音房里的蓝牙输出。若手机还连着其他耳机，先确认语音实际选中了电脑。若其他程序正在接管手机通话，先断开它的通话连接。
+- **能听到队友，对方听不到我。** 在手机上确认语音应用能访问麦克风、已开麦。在 Windows 的「更多声音设置」中，将要使用的耳机和麦克风分别设为默认通信设备。
+- **电脑仍有某个应用出声。** 在 Windows 音量混合器中将该应用的输出设备改成「默认」。独立指定实体声卡的应用会忽略系统输出切换。
+- **手机锁屏后停止接收。** 打开安卓端「后台运行设置」，按提示允许后台运行。支持锁定最近任务的手机还可以锁定 BlueDuplex 卡片。系统结束进程后需要重新开始接收。
+- **电脑版里找不到语音通话。** 退出便携版，从开始菜单启动安装版。若有语音栏但找不到手机，请确认手机与电脑已配对并支持蓝牙通话。
 
-Preview 5 and Android receiver 1.3 negotiate `APC3`. Stereo uses the APC2 block format. While playing, Android watches the actual AudioTrack output route. It sends control byte 0x81 for Bluetooth output or 0x80 when returning to local or wired output. Both modes share a single connection and output track. Each headphone block represents 40 ms of 12 kHz mono IMA ADPCM in 245 bytes (49 kbit/s). Bytes 0–1 are the first signed little-endian sample, byte 2 is 0xff, byte 3 is the step index and byte 4 is reserved. The remaining samples use high nibble first, with the last low nibble unused. The receiver acknowledges every headphone packet; the sender allows six outstanding and queues up to two unsent headphone packets. Android expands each packet into four 10 ms stereo playback blocks. The audio meter counts those 10 ms units for both formats. Selecting a Bluetooth headset in Android therefore trades stereo separation and high frequencies for lower Bluetooth load.
+## 致谢与许可
 
-Preview 6 adds an optional music mode to APC3. A sender advertises it with byte 4 set to 1 in a mono headphone packet. Only a receiver with its platform MP3 decoder ready requests it (control byte 0x82). Music packets carry a 16-bit little-endian sequence, marker 0xfe at byte 2, and two 144-byte MPEG-2 Layer III frames at 24 kHz stereo, 48 kbit/s. That is 291 bytes per 48 ms, about 48.5 kbit/s including app framing. The receiver acknowledges each packet and decodes off the Bluetooth reader thread. Queue pressure that would break the MP3 bit reservoir, codec failures, or recurring playback underruns switch the session back to independent mono blocks. Both sides remain compatible with Preview 5. A working Windows system MP3 encoder and Android MP3 decoder enable this mode without additional software.
-
-Preview 7 peers negotiate adaptive stereo using bit 0 in the unused low nibble of the last mono byte. Commands 0x83 and 0x84 request adaptive stereo and its 40 kbit/s tier. The latter uses marker 0xfd and two 120-byte MP3 frames (243 bytes per 48 ms including the header). A fresh encoder starts a new sequence on tier changes. Receivers accept both packet sizes and retain the 48 or 40 kbit/s stereo mode across short stalls. The music playback queue holds 400 ms and primes with 200–260 ms. After sender congestion forces mono, the sender can reoffer 40 kbit/s once after 30 seconds of sustained near-real-time mono delivery. Permanent codec failures and handset-side protection do not trigger this retry. Previous receivers keep their original wire format.
-
-Older phone receivers continue to negotiate APC2 or APC1 with the new Windows sender. A pre-APC3 sender responds to the new receiver's APC3 request with APC1 (32 kHz stereo G.711 μ-law, 512 kbit/s). Bluetooth retransmission and handset audio routing also contribute to latency.
-
-Preview 8 advertises Opus in bit 3 of the same capability nibble. Controls 0x85 and 0x86 request stereo Opus at 48 or 40 kbit/s. Each packet contains a 16-bit little-endian sequence, marker 0xfc or 0xfb, then one 40 ms constant-size Opus frame (240 or 200 bytes). The sender captures at 48 kHz and the receiver uses the system Opus decoder with a 48 kHz stereo output track. Each packet receives one credit. Six outstanding packets give the same 240 ms window as five MP3 packets. Earlier peers still negotiate the legacy formats.
-
-## License and credits
-
-Forked from [ysc3839/AudioPlaybackConnector](https://github.com/ysc3839/AudioPlaybackConnector). The capture recovery implementation in `capture/` is adapted from [AudioPlaybackConnector2](https://github.com/N0ahTM/AudioPlaybackConnector2). See [LICENSE](LICENSE), [capture/LICENSE](capture/LICENSE) and [third-party notices](THIRD-PARTY-NOTICES.txt).
+基于 [AudioPlaybackConnector](https://github.com/ysc3839/AudioPlaybackConnector) 开发。音频恢复部分参考 [AudioPlaybackConnector2](https://github.com/N0ahTM/AudioPlaybackConnector2)。内置的 VB-CABLE 来自 VB-Audio，采用捐赠软件模式，欢迎[支持原作者](https://www.vb-cable.com/)。[项目许可](LICENSE) · [音频恢复许可](capture/LICENSE) · [第三方声明](THIRD-PARTY-NOTICES.txt) · [构建说明](README.en.md#build)

@@ -12,6 +12,9 @@ jobs:
           arch: x64
       - shell: pwsh
         run: ./build-windows.ps1
+      - name: Validate Voice MSIX packaging
+        shell: pwsh
+        run: ./package-voice.ps1
       - shell: pwsh
         run: Copy-Item THIRD-PARTY-NOTICES.txt build/
       - uses: actions/upload-artifact@v4

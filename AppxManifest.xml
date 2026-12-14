@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="LingFlame.BlueDuplex" Publisher="CN=Ling-flame BlueDuplex" Version="2.1.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>BlueDuplex</DisplayName>
+    <PublisherDisplayName>Ling-flame</PublisherDisplayName>
+    <Logo>Logo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="zh-CN" />
+    <Resource Language="en-US" />
+  </Resources>
+  <Applications>
+    <Application Id="BlueDuplex" Executable="BlueDuplex.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="BlueDuplex" Description="BlueDuplex"
+          Square150x150Logo="Logo.png" Square44x44Logo="Icon.png" BackgroundColor="transparent" />
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="phoneLineTransportManagement" />
+    <DeviceCapability Name="bluetooth" />
+  </Capabilities>
+</Package>

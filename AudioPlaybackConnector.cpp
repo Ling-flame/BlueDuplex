@@ -5,8 +5,7 @@
 static unsigned reverseFormat = 0;
 static unsigned long long reversePeer = 0;
 static bool reverseActive = false;
-static bool preferVirtual = true;
-static ReverseOutput reverseOutput = ReverseOutput::mirror;
+static ReverseOutput reverseOutput = ReverseOutput::none;
 static unsigned long long nextReceiver = 0;
 
 LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
@@ -194,21 +193,30 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		reverseActive = false;
 		reversePeer = 0;
         reverseFormat = 0;
-        reverseOutput = ReverseOutput::mirror;
+        reverseOutput = ReverseOutput::none;
         if (nextReceiver) {
             auto next = std::exchange(nextReceiver, 0);
-            reverseActive = StartReversePlayback(g_hWnd, next, preferVirtual);
+            reverseActive = StartReversePlayback(g_hWnd, next);
             if (reverseActive) reversePeer = next;
+        }
+        if (static_cast<HRESULT>(lParam) == NoPhoneOutput) {
+            panelError = UI(L"无法使用虚拟扬声器，请检查声音输出或安装 VB-CABLE。", L"Check the virtual output or install VB-CABLE.");
+            RefreshPanel();
+            if (!sendingPage || !IsWindowVisible(panelWindow))
+                MessageBoxW(hWnd, panelError.c_str(), L"BlueDuplex", MB_OK | MB_ICONWARNING);
+            break;
         }
         RefreshPanel();
 		if (FAILED(static_cast<HRESULT>(lParam)))
 		{
 			wchar_t message[240];
-			swprintf_s(message, L"Open BlueDuplex on your phone, choose this PC, then try again.\nWindows error 0x%08X", static_cast<unsigned>(lParam));
+			swprintf_s(message, UI(L"请在手机 BlueDuplex 里选择这台电脑，点「开始接收」后重试。\n错误码 0x%08X",
+                L"Select this PC in BlueDuplex on your phone, tap Listen and try again.\nWindows error 0x%08X"), static_cast<unsigned>(lParam));
 			MessageBoxW(hWnd, message, L"BlueDuplex", MB_OK | MB_ICONWARNING);
 		}
 		break;
 	case WM_DESTROY:
+        StopVoice();
 		StopReversePlayback();
 		JoinReversePlayback();
 		{
@@ -333,7 +341,7 @@ void SetupMenu()
 	exitItem.Text(_(L"Exit"));
 	exitItem.Icon(closeIcon);
 	exitItem.Click([](const auto&, const auto&) {
-		if (g_audioPlaybackConnections.empty() && !reverseActive)
+		if (g_audioPlaybackConnections.empty() && !reverseActive && !voiceDevice)
 		{
 			PostMessageW(g_hWnd, WM_CLOSE, 0, 0);
 			return;
@@ -531,7 +539,7 @@ void UpdateNotifyIcon()
 {
 	DWORD value = 0, cbValue = sizeof(value);
 	LOG_IF_WIN32_ERROR(RegGetValueW(HKEY_CURRENT_USER, LR"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)", L"SystemUsesLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &cbValue));
-	g_nid.hIcon = (reverseFormat || ReceivingAudio()) ? (value ? g_hIconActiveLight : g_hIconActive) : value != 0 ? g_hIconLight : g_hIconDark;
+	g_nid.hIcon = (reverseFormat || voiceDevice || ReceivingAudio()) ? (value ? g_hIconActiveLight : g_hIconActive) : value != 0 ? g_hIconLight : g_hIconDark;
 
 	if (!Shell_NotifyIconW(NIM_MODIFY, &g_nid))
 	{

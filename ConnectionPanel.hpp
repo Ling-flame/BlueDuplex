@@ -25,6 +25,8 @@ static const wchar_t* UI(const wchar_t* zh, const wchar_t* en) {
     return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE ? zh : en;
 }
 
+#include "VoicePlayback.hpp"
+
 static auto Brush(unsigned rgb) {
     return winrt::Windows::UI::Xaml::Media::SolidColorBrush(
         winrt::Windows::UI::Color{255, BYTE(rgb >> 16), BYTE(rgb >> 8), BYTE(rgb)});
@@ -105,18 +107,19 @@ static void FillPanel(bool reverse, StackPanel const& rows, TextBlock const& mes
     rows.Children().Clear();
     if (reverse) {
         static const wchar_t* formats[] = {L"",L"APC1 · PCM μ-law",L"ADPCM · 196 kb/s",L"ADPCM · 49 kb/s",L"MP3 · 48 kb/s",L"MP3 · 40 kb/s",L"Opus · 48 kb/s",L"Opus · 40 kb/s"};
-        if (!reverseActive) {
-            Button mode;
-            mode.Content(winrt::box_value(preferVirtual ? UI(L"输出：优先仅手机", L"Output: Prefer phone only") : UI(L"输出：电脑和手机", L"Output: Mirror PC")));
-            mode.Click([](auto const&, auto const&) { preferVirtual = !preferVirtual; RefreshPanel(); });
-            rows.Children().Append(mode);
-            if (preferVirtual && (offerCableSetup || cableSetupBusy)) {
-                Button setup;
-                setup.Content(winrt::box_value(UI(L"安装内置虚拟声卡 · VB-CABLE",L"Install bundled VB-CABLE")));
-                setup.IsEnabled(!cableSetupBusy);
-                setup.Click([](auto const&, auto const&) { InstallCable(); });
-                rows.Children().Append(setup);
+        if (!reverseActive && (offerCableSetup || cableSetupBusy)) {
+            if (!bundled_cable::resource()) {
+                message.Text(UI(L"请先安装 VB-CABLE 或启用 Steam Streaming Speakers。", L"Install VB-CABLE or enable Steam Streaming Speakers first."));
+                return;
             }
+            Button setup;
+            setup.Content(winrt::box_value(UI(L"安装内置虚拟声卡 · VB-CABLE",L"Install bundled VB-CABLE")));
+            setup.IsEnabled(!cableSetupBusy);
+            setup.Click([](auto const&, auto const&) { InstallCable(); });
+            rows.Children().Append(setup);
+            message.Text(panelError.empty() ?
+                UI(L"仅在手机播放需要虚拟声卡。请安装并按提示重启电脑。", L"Phone-only playback needs a virtual output. Install it and restart Windows as directed.") : panelError.c_str());
+            return;
         }
         bool others = false;
         for (const auto& peer : receivers) {
@@ -135,7 +138,7 @@ static void FillPanel(bool reverse, StackPanel const& rows, TextBlock const& mes
                     StopReversePlayback();
                 } else {
                     panelError.clear();
-                    reverseActive = StartReversePlayback(g_hWnd, peer.address, preferVirtual);
+                    reverseActive = StartReversePlayback(g_hWnd, peer.address);
                     reversePeer = reverseActive ? peer.address : 0;
                 }
                 RefreshPanel();
@@ -148,12 +151,26 @@ static void FillPanel(bool reverse, StackPanel const& rows, TextBlock const& mes
             rows.Children().Append(more);
         }
     } else {
+        if (HasPackageIdentity()) {
+            rows.Children().Append(PanelText(UI(L"语音通话", L"Voice calls"), 14, 0x91adc8));
+            if (voicePhones.empty())
+                rows.Children().Append(PanelText(UI(L"未找到支持蓝牙通话的手机", L"No phones with Bluetooth calling found"), 13, 0xb1c1d4));
+            for (auto const& phone : voicePhones) {
+                auto id = phone.Id();
+                bool selected = voiceId == id;
+                AddDeviceRow(rows, false, phone.Name(), selected ? VoiceStatus() :
+                    UI(L"使用电脑耳机和麦克风", L"Use the PC’s headset and microphone"),
+                    selected ? (voiceConnecting ? UI(L"取消",L"Cancel") : UI(L"断开",L"Disconnect")) :
+                        UI(L"连接",L"Connect"), selected, [id] { ToggleVoice(id); });
+            }
+        }
+        rows.Children().Append(PanelText(UI(L"媒体播放", L"Media playback"), 14, 0x91adc8));
         for (auto const& device : sources) {
             std::wstring id(device.Id());
             auto it = g_audioPlaybackConnections.find(id);
             bool has = it != g_audioPlaybackConnections.end();
-            auto detail = has ? (it->second->opening ? _(L"Connecting") : UI(L"已连接 · A2DP 接收",L"Connected · A2DP reception"))
-                              : UI(L"已配对 · 接收手机音频",L"Paired · Receive phone audio");
+            auto detail = has ? (it->second->opening ? _(L"Connecting") : UI(L"已连接 · 接收手机媒体声音",L"Connected · A2DP reception"))
+                              : UI(L"音乐、视频和游戏声音",L"Paired · Receive phone audio");
             AddDeviceRow(rows,false,device.Name(), detail, has ? UI(L"断开",L"Disconnect") : UI(L"连接",L"Connect"), has, [device,id] {
                 panelError.clear();
                 auto entry = g_audioPlaybackConnections.extract(id);
@@ -165,16 +182,17 @@ static void FillPanel(bool reverse, StackPanel const& rows, TextBlock const& mes
             });
         }
     }
-    message.Text(!panelError.empty() && reverse == sendingPage ? panelError.c_str() : reverse ?
-        reverseActive && reverseFormat ? (reverseOutput == ReverseOutput::cable ?
-            UI(L"Windows 输出选 CABLE Input 时，声音发往手机。",L"Select CABLE Input in Windows to play on your phone.") :
-            reverseOutput == ReverseOutput::steam ?
-            UI(L"Windows 输出选 Steam Streaming Speakers 时，声音发往手机。",L"Select Steam Streaming Speakers in Windows to play on your phone.") :
-            preferVirtual ? UI(L"虚拟扬声器不可用，正同步播放电脑声音。",L"Virtual speakers unavailable. Mirroring PC audio.") :
-            UI(L"镜像中：手机跟随 Windows 默认输出。",L"Mirroring the Windows default output.")) :
-        UI(L"先在手机 BlueDuplex 中点「开始接收」，再选择手机发送。",L"Tap Listen in BlueDuplex on your phone before sending.") :
-        sources.empty() ? UI(L"未发现音频源。可在蓝牙设置中配对手机。",L"No audio sources found. Pair your phone in Bluetooth settings.") :
-        UI(L"要用手机收听电脑？点右上角「连接安卓」。",L"To listen on your phone, choose Connect Android."));
+    const wchar_t* hint = UI(L"语音时在手机应用里选择蓝牙，媒体播放时在手机上选择这台电脑。", L"Select Bluetooth in a call, or this PC as your phone’s media output.");
+    if (!HasPackageIdentity())
+        hint = UI(L"语音通话需要 Windows 安装版。请从项目发布页下载 Voice 压缩包。", L"For calls, install the Voice package from the releases page.");
+    if (reverse) {
+        hint = UI(L"请先在手机 BlueDuplex 中点「开始接收」。", L"Tap Listen in BlueDuplex on your phone first.");
+        if (reverseActive && reverseFormat)
+            hint = reverseOutput == ReverseOutput::cable ?
+                UI(L"声音通过 CABLE Input 发往手机。",L"Sending through CABLE Input.") :
+                UI(L"声音通过 Steam Streaming Speakers 发往手机。",L"Sending through Steam Streaming Speakers.");
+    }
+    message.Text(!panelError.empty() && reverse == sendingPage ? panelError.c_str() : hint);
 }
 
 static void RefreshPanel() {
@@ -192,7 +210,7 @@ static winrt::fire_and_forget LoadPanelDevices() {
     try {
         if (reverse) {
             co_await winrt::resume_background();
-            bool needsSetup = bundled_cable::resource() && !HasReverseVirtualOutput();
+            bool needsSetup = !HasReverseVirtualOutput();
             auto list = PairedReceivers();
             if (!(co_await WindowThread{}) || generation != panelGeneration) co_return;
             offerCableSetup = needsSetup;
@@ -202,6 +220,14 @@ static winrt::fire_and_forget LoadPanelDevices() {
             if (!(co_await WindowThread{}) || generation != panelGeneration) co_return;
             sources.clear();
             for (auto const& device : list) sources.push_back(device);
+            if (HasPackageIdentity()) {
+                auto phones = co_await DeviceInformation::FindAllAsync(
+                    PhoneLineTransportDevice::GetDeviceSelector(PhoneLineTransport::Bluetooth));
+                if (!(co_await WindowThread{}) || generation != panelGeneration) co_return;
+                voicePhones.assign(phones.begin(), phones.end());
+                if (!voiceId.empty() && std::none_of(voicePhones.begin(), voicePhones.end(),
+                    [](auto const& phone) { return phone.Id() == voiceId; })) StopVoice();
+            }
         }
         panelError.clear();
     } catch (...) {
@@ -284,13 +310,14 @@ static void ShowConnectionPanel() {
             panelMessage = root.FindName(L"Message").as<TextBlock>();
             panelSwitch = root.FindName(L"Switch").as<Button>();
             panelTitle.Text(UI(L"连接", L"Connect"));
-            panelSubtitle.Text(UI(L"手机音频 → 电脑   ·   A2DP",L"Phone audio → PC   ·   A2DP"));
+            panelSubtitle.Text(UI(L"手机声音 → 电脑",L"Phone audio → PC"));
             panelSwitch.Content(winrt::box_value(UI(L"连接安卓  ›",L"Connect Android  ›")));
             auto secondary = XamlReader::Load(LR"(<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" RequestedTheme="Dark" Background="#222932" CornerRadius="10" Padding="14" Width="330" MaxHeight="360">
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-<StackPanel><TextBlock x:Name="SendTitle" FontSize="19"/><TextBlock Text="Bluetooth RFCOMM" Foreground="#8AB9D4" Margin="0,3,0,12"/></StackPanel>
+<StackPanel><TextBlock x:Name="SendTitle" FontSize="19"/><TextBlock x:Name="SendDescription" Foreground="#8AB9D4" Margin="0,3,0,12"/></StackPanel>
 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel Spacing="10"><StackPanel x:Name="Devices" Spacing="8"/><TextBlock x:Name="Hint" Foreground="#ACBBD0" TextWrapping="Wrap"/></StackPanel></ScrollViewer></Grid>)").as<Grid>();
-            secondary.FindName(L"SendTitle").as<TextBlock>().Text(UI(L"发送电脑音频到安卓", L"Send PC audio to Android"));
+            secondary.FindName(L"SendTitle").as<TextBlock>().Text(UI(L"电脑声音 → 安卓手机", L"Send PC audio to Android"));
+            secondary.FindName(L"SendDescription").as<TextBlock>().Text(UI(L"仅在手机播放", L"Phone only"));
             receiverRows = secondary.FindName(L"Devices").as<StackPanel>();
             receiverMessage = secondary.FindName(L"Hint").as<TextBlock>();
             receiverFlyout = Flyout();
@@ -318,7 +345,7 @@ static void ShowConnectionPanel() {
         SetWindowPos(panelWindow,HWND_TOPMOST,p.x,p.y,0,0,SWP_NOSIZE | SWP_NOACTIVATE);
         int dpi = GetDpiForWindow(panelWindow);
         int width = (std::min)(LONG(MulDiv(500,dpi,96)),r.right-r.left);
-        int height = (std::min)(LONG(MulDiv(410,dpi,96)),r.bottom-r.top);
+        int height = (std::min)(LONG(MulDiv(460,dpi,96)),r.bottom-r.top);
         SetWindowPos(panelWindow,HWND_TOPMOST,std::clamp<LONG>(p.x-width+24,r.left,r.right-width),std::clamp<LONG>(p.y-height-8,r.top,r.bottom-height),width,height,SWP_SHOWWINDOW);
         ShowWindow(panelChild,SW_SHOW); SetForegroundWindow(panelWindow);
         if (!panelClickObserver) {

@@ -9,7 +9,7 @@
 #include "ReversePlayback.h"
 
 // Windows exposes no documented desktop API to set a system default. Keep
-// this optional PolicyConfig ABI isolated; mirror mode only uses Core Audio.
+// the PolicyConfig ABI isolated and check that both media roles actually moved.
 namespace audio_route {
 using Microsoft::WRL::ComPtr;
 struct __declspec(uuid("f8679f50-850a-41cf-9c72-430f290290c8")) Policy : IUnknown {
@@ -102,6 +102,10 @@ public:
                 restore();
                 return false;
             }
+        }
+        if (defaultId(eConsole) != target || defaultId(eMultimedia) != target) {
+            restore();
+            return false;
         }
         return true;
     }
