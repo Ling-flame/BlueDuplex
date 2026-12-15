@@ -62,7 +62,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	_In_ int       nCmdShow)
 {
 	UNREFERENCED_PARAMETER(hPrevInstance);
-	UNREFERENCED_PARAMETER(lpCmdLine);
+#ifdef BLUEDUPLEX_VOICE_SETUP
+    if (!wcscmp(lpCmdLine, L"--trust-voice")) return voice_setup::trustBundledSigner();
+#endif
 	UNREFERENCED_PARAMETER(nCmdShow);
 
 	wil::unique_handle instance(CreateMutexExW(nullptr, L"Local\\AudioPlaybackConnector-ysc3839", 0, SYNCHRONIZE));
@@ -135,6 +137,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	LOG_LAST_ERROR_IF(WM_TASKBAR_CREATED == 0);
 
 	PostMessageW(g_hWnd, WM_CONNECTDEVICE, 0, 0);
+    if (HasPackageIdentity() && !wcscmp(lpCmdLine, L"--show-voice"))
+        PostMessageW(g_hWnd, WM_NOTIFYICON, 0, NIN_SELECT);
 
 	MSG msg;
 	while (GetMessageW(&msg, nullptr, 0, 0))
@@ -161,6 +165,16 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     g_xamlMenu = nullptr; g_xamlFlyout = nullptr; g_xamlCanvas = nullptr;
     desktopSource.Close();
     xamlManager.Close();
+#ifdef BLUEDUPLEX_VOICE_SETUP
+    if (!voiceLaunch.empty()) {
+        instance.reset();
+        try { voice_setup::activate(voiceLaunch); }
+        catch (...) {
+            MessageBoxW(nullptr, UI(L"安装已完成，请从开始菜单打开 BlueDuplex。",
+                L"Setup finished. Open BlueDuplex from Start."), L"BlueDuplex", MB_OK | MB_ICONINFORMATION);
+        }
+    }
+#endif
     return static_cast<int>(msg.wParam);
 }
 

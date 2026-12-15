@@ -23,5 +23,19 @@ if ($CertificateThumbprint) {
     $certificate = Get-Item -LiteralPath "Cert:\CurrentUser\My\$CertificateThumbprint"
     signtool.exe sign /fd SHA256 /sha1 $certificate.Thumbprint $package
     if ($LASTEXITCODE) { throw 'MSIX signing failed' }
+    if ((Get-AuthenticodeSignature $package).SignerCertificate.Thumbprint -ne $certificate.Thumbprint) {
+        throw 'Unexpected MSIX signer'
+    }
     Export-Certificate -Cert $certificate -FilePath "$out/BlueDuplex.cer" | Out-Null
+    # Compile the public leaf and the exact signed package digest into the launcher.
+    $identity = ([xml](Get-Content "$stage/AppxManifest.xml" -Raw)).Package.Identity
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { $digest = $hash.ComputeHash([IO.File]::ReadAllBytes($package)) } finally { $hash.Dispose() }
+    @"
+constexpr BYTE certificate[] = { $($certificate.RawData -join ',') };
+constexpr BYTE digest[] = { $($digest -join ',') };
+constexpr wchar_t publisher[] = L"$($identity.Publisher)";
+constexpr wchar_t name[] = L"$($identity.Name)";
+constexpr unsigned short version[] = { $($identity.Version.Replace('.',',')) };
+"@ | Set-Content "$out/VoiceBundle.g.h" -Encoding utf8
 }

@@ -27,6 +27,44 @@ static const wchar_t* UI(const wchar_t* zh, const wchar_t* en) {
 
 #include "VoicePlayback.hpp"
 
+#ifdef BLUEDUPLEX_VOICE_SETUP
+#include "VoiceSetup.hpp"
+static bool voiceSetupBusy, voiceInstalled, voiceTrusted;
+static winrt::hstring voiceLaunch;
+
+static bool ReadyToSwitch() {
+    if (!reverseActive && !cableSetupBusy && g_audioPlaybackConnections.empty()) return true;
+    MessageBoxW(g_hWnd, UI(L"请先断开媒体连接并结束其他安装，再切换到语音版。",
+        L"Stop playback transfers and finish other setup before switching to Voice."),
+        L"BlueDuplex", MB_OK | MB_ICONINFORMATION);
+    return false;
+}
+
+static winrt::fire_and_forget InstallVoice() {
+    if (voiceSetupBusy || !ReadyToSwitch()) co_return;
+    voiceSetupBusy = true;
+    RefreshPanel();
+    co_await winrt::resume_background();
+    winrt::hstring app;
+    HRESULT result = S_OK;
+    try { app = voice_setup::install(); }
+    catch (...) { result = winrt::to_hresult(); }
+    if (!(co_await WindowThread{})) co_return;
+    voiceSetupBusy = false;
+    if (SUCCEEDED(result) && ReadyToSwitch()) {
+        voiceLaunch = app;
+        PostMessageW(g_hWnd, WM_CLOSE, 0, 0);
+    } else if (FAILED(result) && result != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        wchar_t message[600];
+        swprintf_s(message, UI(L"未能安装语音版（0x%08X）。媒体播放仍可使用。\n%.420s",
+            L"Voice setup failed (0x%08X). Media playback is still available.\n%.420s"),
+            static_cast<unsigned>(result), winrt::hresult_error(result).message().c_str());
+        MessageBoxW(g_hWnd, message, L"BlueDuplex", MB_OK | MB_ICONWARNING);
+    }
+    RefreshPanel();
+}
+#endif
+
 static auto Brush(unsigned rgb) {
     return winrt::Windows::UI::Xaml::Media::SolidColorBrush(
         winrt::Windows::UI::Color{255, BYTE(rgb >> 16), BYTE(rgb >> 8), BYTE(rgb)});
@@ -164,6 +202,16 @@ static void FillPanel(bool reverse, StackPanel const& rows, TextBlock const& mes
                         UI(L"连接",L"Connect"), selected, [id] { ToggleVoice(id); });
             }
         }
+#ifdef BLUEDUPLEX_VOICE_SETUP
+        else {
+            auto detail = voiceInstalled ? UI(L"已安装 · 切换到语音版",L"Voice is installed") :
+                voiceTrusted ? UI(L"证书已受信任 · 安装或更新语音版",L"Trusted signer · Install or update Voice") :
+                    UI(L"首次启用会在本机信任 BlueDuplex 证书",L"Trust the BlueDuplex certificate on this PC");
+            auto action = voiceSetupBusy ? UI(L"请稍候…",L"Working…") :
+                voiceInstalled ? UI(L"打开",L"Open") : voiceTrusted ? UI(L"安装",L"Install") : UI(L"信任并安装",L"Trust & install");
+            AddDeviceRow(rows, false, UI(L"语音通话",L"Voice calls"), detail, action, voiceInstalled, [] { InstallVoice(); });
+        }
+#endif
         rows.Children().Append(PanelText(UI(L"媒体播放", L"Media playback"), 14, 0x91adc8));
         for (auto const& device : sources) {
             std::wstring id(device.Id());
@@ -183,8 +231,15 @@ static void FillPanel(bool reverse, StackPanel const& rows, TextBlock const& mes
         }
     }
     const wchar_t* hint = UI(L"语音时在手机应用里选择蓝牙，媒体播放时在手机上选择这台电脑。", L"Select Bluetooth in a call, or this PC as your phone’s media output.");
-    if (!HasPackageIdentity())
-        hint = UI(L"语音通话需要 Windows 安装版。请从项目发布页下载 Voice 压缩包。", L"For calls, install the Voice package from the releases page.");
+    if (!HasPackageIdentity()) {
+#ifdef BLUEDUPLEX_VOICE_SETUP
+        hint = voiceInstalled ? UI(L"以后可以直接从开始菜单打开 BlueDuplex。",L"Next time, open BlueDuplex directly from Start.") :
+            UI(L"只在信任此来源时安装。首次导入证书需要管理员确认，安装后将自动打开语音版。",
+               L"Only install from a source you trust. First-time certificate setup needs admin approval.");
+#else
+        hint = UI(L"语音通话需要 Windows 安装版。请从项目发布页下载 Windows 压缩包。", L"For calls, get the Windows ZIP from the releases page.");
+#endif
+    }
     if (reverse) {
         hint = UI(L"请先在手机 BlueDuplex 中点「开始接收」。", L"Tap Listen in BlueDuplex on your phone first.");
         if (reverseActive && reverseFormat)
@@ -228,6 +283,19 @@ static winrt::fire_and_forget LoadPanelDevices() {
                 if (!voiceId.empty() && std::none_of(voicePhones.begin(), voicePhones.end(),
                     [](auto const& phone) { return phone.Id() == voiceId; })) StopVoice();
             }
+#ifdef BLUEDUPLEX_VOICE_SETUP
+            else {
+                co_await winrt::resume_background();
+                bool installed = false, trusted = false;
+                try {
+                    installed = !voice_setup::installedApp().empty();
+                    trusted = voice_setup::machineTrust(false);
+                } CATCH_LOG();
+                if (!(co_await WindowThread{}) || generation != panelGeneration) co_return;
+                voiceInstalled = installed;
+                voiceTrusted = trusted;
+            }
+#endif
         }
         panelError.clear();
     } catch (...) {

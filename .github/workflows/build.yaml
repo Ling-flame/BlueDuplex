@@ -10,11 +10,31 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - shell: pwsh
-        run: ./build-windows.ps1
-      - name: Validate Voice MSIX packaging
+      - name: Build and test the bundled Voice installer
         shell: pwsh
-        run: ./package-voice.ps1
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Ling-flame BlueDuplex' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
+          try {
+            ./build-windows.ps1 -CertificateThumbprint $cert.Thumbprint
+            Set-Location build
+            cl.exe /nologo /std:c++20 /EHsc /utf-8 /MT /bigobj /DUNICODE /D_UNICODE /I. /Iwil-1.0.240803.1/include ../.github/voice-check.cpp voice.res /link /NODEFAULTLIB:oldnames.lib windowsapp.lib ole32.lib shlwapi.lib shell32.lib
+            if ($LASTEXITCODE) { throw 'Setup test build failed' }
+            ./voice-check.exe
+            if ($LASTEXITCODE) { throw 'Installer verification failed' }
+            if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+              $trusted = "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)"
+              try {
+                $result = Start-Process -FilePath .\BlueDuplex-Setup.exe -ArgumentList '--trust-voice' -WindowStyle Hidden -Wait -PassThru
+                if ($result.ExitCode -or !(Test-Path $trusted)) { throw 'Signer import failed' }
+                ./voice-check.exe --test-deployment
+                if ($LASTEXITCODE) { throw 'MSIX deployment failed' }
+              } finally {
+                if (Test-Path $trusted) { Remove-Item -LiteralPath $trusted }
+              }
+            }
+          } finally {
+            Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
+          }
       - shell: pwsh
         run: Copy-Item THIRD-PARTY-NOTICES.txt build/
       - uses: actions/upload-artifact@v4

@@ -1,4 +1,5 @@
 # Run from an x64 Visual Studio Developer PowerShell with the Windows 10/11 SDK.
+param([string]$CertificateThumbprint)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $out = Join-Path $root 'build'
@@ -53,6 +54,20 @@ try {
     if ($LASTEXITCODE) { throw 'Application resource build failed' }
     $sources = 'AudioPlaybackConnector.cpp','ReversePlayback.cpp','capture/WindowsAudioStreamPlatform.cpp','capture/AudioStreamRecoveryPolicy.cpp' |
         ForEach-Object { Join-Path $root $_ }
-    cl.exe /nologo /std:c++20 /EHsc /utf-8 /MT /O2 /bigobj /DUNICODE /D_UNICODE /DNDEBUG /DAPC_WITH_OPUS "/I$opus/include" "/I$wil/include" /FeBlueDuplex.exe @sources "$opusBuild/opus.lib" app.res lang.res /link /NODEFAULTLIB:oldnames.lib /SUBSYSTEM:WINDOWS /MANIFEST:EMBED "/MANIFESTINPUT:$root/AudioPlaybackConnector.manifest" uuid.lib kernel32.lib windowsapp.lib user32.lib shell32.lib comctl32.lib shlwapi.lib d2d1.lib d3d11.lib dxgi.lib gdi32.lib ole32.lib advapi32.lib
-    if ($LASTEXITCODE) { throw 'Windows build failed' }
+    function Build-BlueDuplex($output, $inputs) {
+        cl.exe /nologo /std:c++20 /EHsc /utf-8 /MT /O2 /bigobj /DUNICODE /D_UNICODE /DNDEBUG /DAPC_WITH_OPUS "/I$opus/include" "/I$wil/include" "/Fe$output" @inputs "$opusBuild/opus.lib" app.res lang.res /link /NODEFAULTLIB:oldnames.lib /SUBSYSTEM:WINDOWS /MANIFEST:EMBED "/MANIFESTINPUT:$root/AudioPlaybackConnector.manifest" uuid.lib kernel32.lib windowsapp.lib user32.lib shell32.lib comctl32.lib shlwapi.lib d2d1.lib d3d11.lib dxgi.lib gdi32.lib ole32.lib advapi32.lib
+        if ($LASTEXITCODE) { throw 'Windows build failed' }
+    }
+    Build-BlueDuplex 'BlueDuplex.exe' $sources
+    if ($CertificateThumbprint) {
+        & "$root/package-voice.ps1" -CertificateThumbprint $CertificateThumbprint
+        # Embed the signed MSIX in the portable launcher only. Reuse the audio objects.
+        'LANGUAGE 0, 0', '402 RCDATA "BlueDuplex.msix"' | Set-Content voice.rc -Encoding ascii
+        rc.exe /nologo /fo voice.res voice.rc
+        if ($LASTEXITCODE) { throw 'Voice resource build failed' }
+        $objects = $sources | Select-Object -Skip 1 | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) + '.obj' }
+        Build-BlueDuplex 'BlueDuplex-Setup.exe' (@('/DBLUEDUPLEX_VOICE_SETUP', '/I.', $sources[0], 'voice.res') + $objects)
+        signtool.exe sign /fd SHA256 /sha1 $CertificateThumbprint BlueDuplex-Setup.exe
+        if ($LASTEXITCODE) { throw 'Launcher signing failed' }
+    }
 } finally { Pop-Location }

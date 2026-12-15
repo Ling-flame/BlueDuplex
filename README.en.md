@@ -6,7 +6,9 @@ Pair your phone with a Bluetooth-enabled Windows 10 version 2004 or newer x64 PC
 
 ## Voice calls and gaming
 
-The **Voice** installer includes all playback modes. Exit the portable app first. Unzip **BlueDuplex-Voice-x64.zip** and check the fingerprint of the self-signed certificate against the release notes. If you trust the publisher, install BlueDuplex.cer under **Local Machine → Trusted People**. Install BlueDuplex.msix and launch BlueDuplex from Start.
+Download **BlueDuplex-Windows-x64.zip** from [Releases](https://github.com/Ling-flame/BlueDuplex/releases/latest), extract and run BlueDuplex.exe. Stop any media transfers. Under **Voice calls**, choose **Trust & install** only if you trust the download. Approve the Windows administrator prompt. The bundled installer checks the MSIX, adds the project's self-signed signing certificate to **Local Machine → Trusted People** and installs Voice for the current user. Launch BlueDuplex from Start next time. If you decline, media playback still works.
+
+The certificate stays on the machine after uninstall. To remove it, check that no user still needs Voice, open `certlm.msc` and remove only the Ling-flame BlueDuplex certificate matching the release fingerprint from Trusted People. The separate **BlueDuplex-Voice-x64.zip** is for manual installation.
 
 Connect your headset and microphone to the PC. Under **Voice calls**, select your phone and grant access if prompted. Enable call audio for the PC in the phone’s Bluetooth settings. Join the voice room on your phone and select the PC or Bluetooth as the call output. Windows handles call audio and microphone input directly. Wired or USB headsets avoid another wireless hop.
 
@@ -22,7 +24,7 @@ The portable Windows ZIP and Voice installer both support these directions.
 
 ## Build
 
-Run `./build-windows.ps1` from an x64 Developer PowerShell with MSVC, Windows SDK 10.0.22621 or newer, CMake, Ninja and Python 3. Run `./package-voice.ps1` to create an MSIX in `build/`. For distribution, use your own publisher in AppxManifest.xml and pass `-CertificateThumbprint` with a matching code-signing certificate from the current user’s personal store.
+Run `./build-windows.ps1` from an x64 Developer PowerShell with MSVC, Windows SDK 10.0.22621 or newer, CMake, Ninja and Python 3. For an unsigned MSIX, follow with `./package-voice.ps1`. To build a signed bundle, set your own publisher in AppxManifest.xml and run `./build-windows.ps1 -CertificateThumbprint <thumbprint>` with a matching code-signing certificate in the current user's personal store. Distribute `build/BlueDuplex-Setup.exe` as `BlueDuplex.exe`. The smaller `build/BlueDuplex.exe` is the application inside the MSIX.
 
 For Android, use JDK 17 with Android SDK 35 and Build Tools 35.0.0. Set JAVA_HOME and ANDROID_HOME and run `python android/build.py`. Sign the resulting APK with apksigner using your own key.
 

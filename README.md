@@ -6,29 +6,29 @@
 
 [下载最新版](https://github.com/Ling-flame/BlueDuplex/releases/latest) · [English](README.en.md)
 
-## 我该下载哪个文件？
+## 下载与首次使用
 
-| 想做什么 | 电脑端 | 手机端 |
-| --- | --- | --- |
-| 在电脑玩游戏，用手机上的 Oopz 等应用语音 | [语音安装版 Voice](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex-Voice-x64.zip) | 只需语音应用 |
-| 用电脑播放手机里的音乐、视频或游戏声音 | [Windows 便携版](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex-Windows-x64.zip) 或语音安装版 | 使用系统蓝牙 |
-| 用手机或手机连接的耳机听电脑声音 | 以上任一版本 | [BlueDuplex.apk](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex.apk) |
+- **电脑端**下载 [BlueDuplex-Windows-x64.zip](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex-Windows-x64.zip)，解压后运行 `BlueDuplex.exe`。一个包就能使用全部功能。电脑需支持蓝牙，系统为 Windows 10 2004 或更高版本（x64）。
+- **手机端**只有在用安卓手机听电脑声音时才需要安装 [BlueDuplex.apk](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex.apk)，支持 Android 8 及以上。已安装安卓 2.0.0 的用户可继续使用。用手机语音或向电脑播放音乐时，手机无需安装 BlueDuplex。
 
-电脑需要带蓝牙的 Windows 10 2004 或更新版本（x64）。安卓接收端支持 Android 8 及以上。已安装安卓 2.0.0 的用户只需更新电脑端。
+在 Windows **设置 → 蓝牙和设备 → 添加设备** 中选择手机，确认两端配对码一致。左键点击任务栏右侧的 BlueDuplex 图标打开面板，点击面板外即可收起。图标可能藏在向上的小箭头里。右键可打开蓝牙设置或退出。
 
-## 首次使用
+### 首次启用语音通话
 
-1. 在 Windows 的 **设置 → 蓝牙和设备 → 添加设备** 中选择手机，在两端确认配对码。
-2. **便携版**解压后运行 `BlueDuplex.exe`。要使用通话功能，请按下方步骤安装 Voice 版。两个版本只需运行一个。
-3. 在任务栏右侧找到 BlueDuplex 图标，图标可能藏在向上的小箭头里。左键打开连接面板，点击面板外即可收起。右键可打开蓝牙设置或退出。
+1. 先断开 BlueDuplex 中正在播放的媒体连接。打开电脑托盘面板，找到 **语音通话**。
+2. 确认程序来自[本项目发布页](https://github.com/Ling-flame/BlueDuplex/releases/latest)，点击 **信任并安装**。Windows 可能显示「未知发布者」。只在确认来源可信时同意管理员授权，取消后仍能使用媒体功能。
+3. 程序会自动导入证书、安装并打开语音版。以后直接从 Windows 开始菜单打开 **BlueDuplex**。已信任证书的用户点 **安装** 即可升级，已有同版或更新版时点 **打开**。
 
-### 安装语音版
+只用媒体功能可跳过这一步。首次启用语音时，程序会核对内置安装包，将项目自签名证书添加到本地计算机的「受信任人」。信任对这台电脑的所有用户生效，并会在卸载后保留。语音版只安装给当前用户。
 
-Windows 需要给应用单独的蓝牙通话权限。语音版包含全部播放功能，首次安装使用项目自签名证书，需要管理员确认。
+<details>
+<summary>手动安装或移除证书</summary>
 
-1. 退出旧版托盘程序。解压 `BlueDuplex-Voice-x64.zip`，找到 `BlueDuplex.cer` 和 `BlueDuplex.msix`。
-2. 双击 `BlueDuplex.cer`，在「详细信息」中核对指纹与[发布页](https://github.com/Ling-flame/BlueDuplex/releases/latest)一致。确认信任该发布者后，选择 **安装证书 → 本地计算机 → 将所有的证书都放入下列存储 → 浏览 → 受信任人（Trusted People）**，完成导入。
-3. 双击 `BlueDuplex.msix` 并安装，以后从 Windows 开始菜单打开 **BlueDuplex**。左键打开托盘面板，能看到 **语音通话** 和 **媒体播放** 两栏。
+需要手动部署时，下载 [BlueDuplex-Voice-x64.zip](https://github.com/Ling-flame/BlueDuplex/releases/latest/download/BlueDuplex-Voice-x64.zip)。核对 `BlueDuplex.cer` 的指纹与发布页一致后，将它导入 **本地计算机 → 受信任人**，然后双击 `BlueDuplex.msix` 安装。不要选择「受信任的根证书颁发机构」。
+
+如果安装失败或已卸载，并且这台电脑上没有其他用户需要语音版，可以按 Win + R，运行 `certlm.msc`，在 **受信任人 → 证书** 中找到 **Ling-flame BlueDuplex**。双击查看「详细信息」中的指纹，与对应发布页核对一致后，仅删除这一张证书。
+
+</details>
 
 ## 在电脑玩游戏，用手机和队友说话
 
@@ -56,7 +56,7 @@ Windows 需要给应用单独的蓝牙通话权限。语音版包含全部播放
 - **能听到队友，对方听不到我。** 在手机上确认语音应用能访问麦克风、已开麦。在 Windows 的「更多声音设置」中，将要使用的耳机和麦克风分别设为默认通信设备。
 - **电脑仍有某个应用出声。** 在 Windows 音量混合器中将该应用的输出设备改成「默认」。独立指定实体声卡的应用会忽略系统输出切换。
 - **手机锁屏后停止接收。** 打开安卓端「后台运行设置」，按提示允许后台运行。支持锁定最近任务的手机还可以锁定 BlueDuplex 卡片。系统结束进程后需要重新开始接收。
-- **电脑版里找不到语音通话。** 退出便携版，从开始菜单启动安装版。若有语音栏但找不到手机，请确认手机与电脑已配对并支持蓝牙通话。
+- **电脑版里找不到语音通话。** 退出旧版，下载并打开最新 Windows 版。若有语音栏但找不到手机，请确认手机与电脑已配对并支持蓝牙通话。
 
 ## 致谢与许可
 
